@@ -101,7 +101,7 @@ std::string Device_t::version() const {
 }
 
 void Device_t::printVersion() const {
-    std::printf("IR-LG-Remote v%s\n", VERSION);
+    std::printf("CR TX Midea v%s\n", VERSION);
     std::printf("Compilado para: %s\n",
 #if defined(__aarch64__)
                 "ARM64 (aarch64)"
