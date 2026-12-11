@@ -12,6 +12,10 @@
  * compatible con todas las Raspberry Pi. El acceso GPIO se realiza mediante
  * bcm2835, inicializado por el emisor IR (IR_Transmitter).
  *
+ * La visualización OLED se controla mediante la macro ENABLE_OLED definida
+ * en config.hpp. Si ENABLE_OLED es 0, todas las operaciones OLED se omiten
+ * en tiempo de ejecución, aunque el código sigue compilándose.
+ *
  * @author Proyecto IR-LG-Remote
  * @version 0.1.0
  */
@@ -52,6 +56,7 @@ Device_t::Device_t(int argc, char** argv)
       gpioTx_(DEFAULT_GPIO_TX),
       gpioRx_(DEFAULT_GPIO_RX),
       bcmReady_(false),
+      oledEnabled_(false),
       oledReady_(false),
       runMode_(RunMode::HELP) {
 
@@ -62,12 +67,16 @@ Device_t::Device_t(int argc, char** argv)
     loadIrCodes();
 
     parseArgs(argc, argv);
+
+    // Inicializa la bandera ENABLE_OLED basada en la macro de config.hpp.
+#ifdef ENABLE_OLED
+#if ENABLE_OLED
+    oledEnabled_ = true;
+#endif
+#endif
 }
 
 Device_t::~Device_t() {
-    // El transmisor cierra bcm2835 en su destructor (end()).
-    // El receptor no gestiona bcm2835 (lo asume inicializado).
-
     // Libera el OLED si se inicializó.
     if (oledReady_ && oled_) {
         oled_->OLEDPowerDown();
@@ -84,7 +93,7 @@ std::string Device_t::version() const {
 void Device_t::printVersion() const {
     std::printf("IR-LG-Remote v%s\n", VERSION);
     std::printf("Compilado para: %s\n",
-#ifdef __aarch64__
+#if defined(__aarch64__)
                 "ARM64 (aarch64)"
 #elif defined(__arm__)
                 "ARM (32 bits)"
@@ -169,7 +178,7 @@ bool Device_t::loadIrCodes() {
         std::string val = line.substr(eq + 1);
         // Elimina espacios en blanco en ambos lados.
         key.erase(std::remove_if(key.begin(), key.end(), ::isspace), key.end());
-        val.erase(std::remove_if(val.begin(), val.end(), ::isspace), val.end());
+        val.erase(std::remove_if(val.begin(), key.end(), ::isspace), val.end());
 
         try {
             uint8_t code = static_cast<uint8_t>(std::stoul(val, nullptr, 0));
@@ -205,7 +214,7 @@ bool Device_t::loadHardwareConfig() {
         std::string key = line.substr(0, eq);
         std::string val = line.substr(eq + 1);
         key.erase(std::remove_if(key.begin(), key.end(), ::isspace), key.end());
-        val.erase(std::remove_if(val.begin(), val.end(), ::isspace), val.end());
+        val.erase(std::remove_if(val.begin(), key.end(), ::isspace), val.end());
 
         try {
             int num = std::stoi(val);
@@ -265,13 +274,24 @@ void Device_t::transmit(uint8_t address, uint8_t command, const std::string& key
     std::printf("> Enviando %s (cmd=0x%02X, addr=0x%02X)\n",
                 keyName.c_str(), command, address);
 
+    // Actualiza OLED solo si está habilitado en compilación.
+#ifdef ENABLE_OLED
+#if ENABLE_OLED
     updateOled("Enviando: " + keyName);
+#endif
+#endif
 
     transmitter_->sendCommand(address, command, 0);
     std::printf("OK: %s enviado.\n", keyName.c_str());
 }
 
 void Device_t::updateOled(const std::string& message) {
+    // Si OLED no está habilitado en compilación, salir inmediatamente.
+#ifdef ENABLE_OLED
+#if ENABLE_OLED
+    if (!oledEnabled_) return;
+#endif
+#endif
     if (!oled_ || !oledReady_) return;
 
     oled_->OLEDclearBuffer();
@@ -286,7 +306,7 @@ void Device_t::updateOled(const std::string& message) {
     if (msg.length() > 20) msg = msg.substr(0, 20);
     oled_->print(msg.c_str());
 
-    // Dibaja barra de estado en la parte inferior.
+    // Dibuja barra de estado en la parte inferior.
     oled_->drawRect(0, 54, OLED_WIDTH, 8, WHITE);
 
     oled_->OLEDupdate();
@@ -347,7 +367,11 @@ void Device_t::cmdMacro(const std::string& macroName) {
     }
 
     std::printf("> Ejecutando macro: %s\n", macroName.c_str());
+#ifdef ENABLE_OLED
+#if ENABLE_OLED
     updateOled("Macro: " + macroName);
+#endif
+#endif
 
     // Parsea las teclas separadas por coma.
     std::stringstream ss(macroKeys);
@@ -411,7 +435,11 @@ void Device_t::cmdLearn(const std::string& keyName) {
     std::printf("Presiona la tecla '%s' en el control remoto físico...\n", keyName.c_str());
     std::printf("Esperando señal IR (15s de timeout)...\n");
 
+#ifdef ENABLE_OLED
+#if ENABLE_OLED
     updateOled("Aprendiendo: " + keyName);
+#endif
+#endif
 
     auto start = std::chrono::steady_clock::now();
     uint16_t address = 0;
@@ -429,7 +457,11 @@ void Device_t::cmdLearn(const std::string& keyName) {
                      << "  # addr=0x" << std::hex << address << "\n";
                 file.close();
                 std::printf("Código guardado en config/ir_codes.cfg\n");
+#ifdef ENABLE_OLED
+#if ENABLE_OLED
                 updateOled("Guardado: " + keyName);
+#endif
+#endif
             } else {
                 std::printf("Error: No se pudo escribir en config/ir_codes.cfg\n");
                 updateOled("Error: guardar");

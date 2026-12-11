@@ -6,8 +6,9 @@
  * de bcm2835, la carga de configuración, el parsing de argumentos de línea
  * de comandos y la orquestación de las operaciones de emisión/recepción IR.
  *
- * La clase también gestiona la pantalla OLED SSD1306 (opcional) para mostrar
- * el estado del dispositivo.
+ * La pantalla OLED SSD1306 se gestionará mediante la macro ENABLE_OLED
+ * definida en config.hpp. Cuando está deshabilitada, las operaciones OLED
+ * se omiten en tiempo de ejecución pero el código sigue compilándose.
  *
  * @author Proyecto IR-LG-Remote
  * @version 0.1.0
@@ -20,6 +21,8 @@
 #include <cstdint>
 #include <string>
 #include <map>
+
+#include "config.hpp"
 
 // Incluye la cabecera de la pantalla OLED (SSD1306) vía I2C.
 #include "oled/SSD1306_OLED.hpp"
@@ -45,7 +48,9 @@ namespace Device {
  *
  * @details Inicializa bcm2835 en el constructor, parsea argumentos de línea
  * de comandos y ejecuta la acción solicitada (enviar comando, modo interactivo,
- * aprender, etc.). La memoria del OLED se gestiona con unique_ptr (RAII).
+ * aprender, etc.). La pantalla OLED SSD1306 se muestra opcionalmente según
+ * la macro ENABLE_OLED definida en config.hpp.
+ * La memoria del OLED se gestiona con unique_ptr (RAII).
  */
 class Device_t {
 public:
@@ -60,7 +65,8 @@ public:
      * @param argv Vector de argumentos de la línea de comandos.
      *
      * @details Inicializa bcm2835, parsea los argumentos y carga la
-     * tabla de códigos IR desde config/ir_codes.cfg.
+     * tabla de códigos IR desde config/ir_codes.cfg. La bandera oledEnabled_
+     * se establece según la macro ENABLE_OLED de config.hpp.
      */
     Device_t(int argc, char** argv);
 
@@ -148,6 +154,9 @@ private:
     /**
      * @brief Actualiza la pantalla OLED con el estado actual.
      * @param message Mensaje a mostrar.
+     *
+     * Si ENABLE_OLED está desactivado en config.hpp, esta función no
+     * actualiza el display aunque siga estando compilada.
      */
     void updateOled(const std::string& message);
 
@@ -174,6 +183,9 @@ private:
 
     /** @brief Indica si bcm2835 está inicializado. */
     bool bcmReady_;
+
+    /** @brief Indica si el OLED está habilitado en compilación. */
+    bool oledEnabled_;
 
     /** @brief Indica si el OLED se inicializó. */
     bool oledReady_;
