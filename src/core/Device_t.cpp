@@ -1,6 +1,6 @@
 /**
  * @file Device_t.cpp
- * @brief Implementación de la clase Device::Device_t (emulador IR-LG-Remote).
+ * @brief Implementación de la clase Device::Device_t (emulador CR TX Midea).
  *
  * @details Esta clase orquesta el funcionamiento completo del emulador de
  * control remoto LG. Parsea argumentos de línea de comandos, carga la
@@ -16,7 +16,7 @@
  * en config.hpp. Si ENABLE_OLED es 0, todas las operaciones OLED se omiten
  * en tiempo de ejecución, aunque el código sigue compilándose.
  *
- * @author Proyecto IR-LG-Remote
+ * @author Proyecto CR TX Midea
  * @version 0.1.0
  */
 
@@ -260,7 +260,7 @@ bool Device_t::loadHardwareConfig() {
 
 void Device_t::printHelp() const {
     std::printf(R"(
-IR-LG-Remote v%s — Emulador de control remoto infrarrojo LG
+CR TX Midea v%s — Emulador de control remoto infrarrojo LG
 
 Uso: ./App [opciones]
 
@@ -321,7 +321,7 @@ void Device_t::updateOled(const std::string& message) {
     oled_->setTextColor(WHITE);
     oled_->setTextSize(1);
     oled_->setCursor(0, 0);
-    oled_->print("IR-LG-Remote");
+    oled_->print("CR TX Midea");
     oled_->setCursor(0, 12);
 
     // Trunca mensajes largos para el display de 128x64.
@@ -487,7 +487,7 @@ void Device_t::cmdLearn(const std::string& keyName) {
             // Guarda el código aprendido en config/ir_codes.cfg.
             std::ofstream file("config/ir_codes.cfg", std::ios::app);
             if (file.is_open()) {
-                file << "\n# Aprendido con IR-LG-Remote\n";
+                file << "\n# Aprendido con CR TX Midea\n";
                 file << keyName << "=0x" << std::hex << static_cast<int>(command)
                      << "  # addr=0x" << std::hex << address << "\n";
                 file.close();
