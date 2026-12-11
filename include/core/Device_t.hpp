@@ -189,6 +189,7 @@ private:
 
     /** @brief Indica si el OLED se inicializó. */
     bool oledReady_;
+    bool oledPresentado_;
 
     /** @brief Modo de ejecución (sin argumentos = info por defecto). */
     enum class RunMode {

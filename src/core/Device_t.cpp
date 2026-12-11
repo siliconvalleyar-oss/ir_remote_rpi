@@ -76,8 +76,12 @@ Device_t::Device_t(int argc, char** argv)
     // La dirección I2C default es 0x3C (definida en SSD1306_OLED.hpp).
     oled_ = std::make_unique<SSD1306>(OLED_WIDTH, OLED_HEIGHT);
     oled_->OLEDbegin(0, 0x3C);
-    // Asumimos que la inicialización fue exitosa; si falla, updateOled saldrá temprano.
-    oledReady_ = true;
+    // Muestra mensaje de presentación inicial.
+    updateOled("CR TX Midea");
+    // Retardo de 2 segundos para que el usuario vea el mensaje de inicio.
+    bcm2835_delay(2000);
+    // Limpia el mensaje inicial en la siguiente actualización.
+    oledPresentado_ = true;
 #endif
 #endif
 }
