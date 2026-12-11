@@ -82,12 +82,42 @@ Emitente ── GND
 Con transistor, el código funciona Igual (GPIO4 = LOW enciende LED),
 pero el transistor amplifica la corriente permitiendo mayor alcance.
 
-### Cambiar a configuración CON transistor
+### Configuración actual de códigos IR
 
-1. Añadir transistor NPN a circuito
-2. Añadir resistencia 1kΩ en base
-3. El código **no requiere modificaciones** - funciona en ambas configuraciones
-4. El GPIO4 sigue controlando en LOW = LED ENCAdo
+El proyecto usa códigos IR NEC de 8 bits predefinidos en `config/ir_codes.cfg`:
+
+```
+POWER=0x00
+MODE=0x01
+FAN=0x02
+SWING=0x02
+```
+
+**Estos códigos son genéricos para Midea** y pueden que no correspondan exactamente
+a tu modelo de aire acondicionado específico. Si tienes el control remoto original,
+puedes capturar señales usando el modo aprendizaje o herramienta LIRC.
+
+### Si tienes códigos RAW de LIRC
+
+Si capturaste señales usando LIRC y tienes el formato RAW (como el que mostraste):
+
+```
+4442 4435 530 1663 530 552 530 1664 ... (más números)
+```
+
+Estos códigos RAW contienen la señal IR completa con marcas de tiempo precisas.
+Puedes:
+
+1. **Usar herramientas LIRC**: `ir-ctl`, `mode2`, `ir-keytable` para enviar la señal.
+2. **Extraer bytes NEC**: Los primeros bytes a menudo siguen el protocolo Coolix de Midea:
+   - Byte 0: siempre `0xB2`
+   - Byte 1: `(fan << 5) | 0x1F`
+   - Byte 2: `(tempCode << 4) | (mode << 2)`
+   
+   Donde `tempCode` y `mode` dependen de la temperatura y modo del AC.
+
+3. **Convertir a formato NEC**: Si logras extraer los 3 bytes de datos, puedes
+   agregar nuevos códigos a `config/ir_codes.cfg` con formato `NOMBRE=0xNN`.
 
 ### Relación con `config/hardware.cfg`
 
