@@ -72,6 +72,12 @@ Device_t::Device_t(int argc, char** argv)
 #ifdef ENABLE_OLED
 #if ENABLE_OLED
     oledEnabled_ = true;
+    // Inicializa la pantalla OLED si está habilitada.
+    // La dirección I2C default es 0x3C (definida en SSD1306_OLED.hpp).
+    oled_ = std::make_unique<SSD1306>(OLED_WIDTH, OLED_HEIGHT);
+    oled_->OLEDbegin(0, 0x3C);
+    // Asumimos que la inicialización fue exitosa; si falla, updateOled saldrá temprano.
+    oledReady_ = true;
 #endif
 #endif
 }
@@ -215,6 +221,19 @@ bool Device_t::loadHardwareConfig() {
         std::string val = line.substr(eq + 1);
         key.erase(std::remove_if(key.begin(), key.end(), ::isspace), key.end());
         val.erase(std::remove_if(val.begin(), key.end(), ::isspace), val.end());
+
+        try {
+            int num = std::stoi(val);
+            if (key == "IR_TX_GPIO") {
+                gpioTx_ = static_cast<uint8_t>(num);
+            } else if (key == "IR_RX_GPIO") {
+                gpioRx_ = static_cast<uint8_t>(num);
+            } else if (key == "NEC_ADDRESS") {
+                irAddress_ = static_cast<uint8_t>(num);
+            }
+        } catch (...) {
+            // Ignora valores inválidos.
+        }
 
         try {
             int num = std::stoi(val);
