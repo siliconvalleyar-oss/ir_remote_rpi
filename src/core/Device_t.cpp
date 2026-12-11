@@ -411,6 +411,12 @@ void Device_t::cmdMacro(const std::string& macroName) {
 
 void Device_t::cmdInteractive() {
     std::printf("Modo interactivo. Escribe 'help' para ayuda, 'exit' para salir.\n");
+    // Mostrar estado inicial en OLED.
+#ifdef ENABLE_OLED
+#if ENABLE_OLED
+    updateOled("Modo interactivo listo");
+#endif
+#endif
     std::printf("Teclas disponibles: ");
     for (auto it = irCodes_.begin(); it != irCodes_.end(); ++it) {
         if (it != irCodes_.begin()) std::printf(", ");
@@ -437,6 +443,12 @@ void Device_t::cmdInteractive() {
                 std::printf("%s(0x%02X) ", kv.first.c_str(), kv.second);
             }
             std::printf("\n");
+            // Actualizar OLED en listado de teclas.
+#ifdef ENABLE_OLED
+#if ENABLE_OLED
+            updateOled("Listado de teclas");
+#endif
+#endif
         } else {
             cmdSend(input);
         }
@@ -565,6 +577,12 @@ void Device_t::run() {
             for (auto& kv : irCodes_) {
                 std::printf("  %-18s = 0x%02X\n", kv.first.c_str(), kv.second);
             }
+            // Actualizar OLED con el listado.
+#ifdef ENABLE_OLED
+#if ENABLE_OLED
+            updateOled("Listado de códigos IR");
+#endif
+#endif
             break;
         }
 
