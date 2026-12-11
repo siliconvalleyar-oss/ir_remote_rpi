@@ -36,6 +36,8 @@ Raspberry Pi (3.3V)            +5V
                                   E +----+               |
                                      |  C ----------+---> a la base
                                     GND           R3 (47 Ω)
+
+
                                                  / residencia de protección
 Sugerencia de diseño con transistor NPN:
   - GPIO 22 → R2 1 kΩ → base de Q1
