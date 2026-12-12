@@ -58,6 +58,15 @@ public:
     void sendCommand(uint8_t address, uint8_t command, uint8_t repeat = 0);
 
     /**
+     * @brief Envía un comando Midea AC.
+     * @param fan Fan speed: 0=Auto, 1=Low, 2=Medium, 3=High
+     * @param temp Temperature in Celsius (16-30)
+     * @param mode Mode: 0=Auto, 1=Cool, 2=Dry, 3=Heat
+     * @param repeat Número de repeticiones.
+     */
+    void sendMideaAC(uint8_t fan, uint8_t temp, uint8_t mode, uint8_t repeat = 0);
+
+    /**
      * @brief Cierra bcm2835 y libera recursos.
      */
     void end();

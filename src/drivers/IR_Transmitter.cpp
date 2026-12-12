@@ -71,4 +71,12 @@ uint8_t IR_Transmitter::getGpioPin() const {
     return gpioPin_;
 }
 
+void IR_Transmitter::sendMideaAC(uint8_t fan, uint8_t temp, uint8_t mode, uint8_t repeat) {
+    if (!initialized_) {
+        std::printf("Error: Emisor IR no inicializado. Llama a begin() primero.\n");
+        return;
+    }
+    engine_.sendMideaAC(fan, temp, mode, repeat);
+}
+
 } // namespace IR

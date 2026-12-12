@@ -122,6 +122,12 @@ private:
     void cmdSend(const std::string& keyName);
 
     /**
+     * @brief Acción: ejecuta una configuración Midea AC.
+     * @param keyName Nombre de la configuración (ej. "encender_tv").
+     */
+    void cmdMideaSend(const std::string& keyName);
+
+    /**
      * @brief Acción: ejecuta una macro predefinida.
      * @param macroName Nombre de la macro (ej. "encender_tv").
      */
@@ -199,7 +205,8 @@ private:
         MACRO,
         LEARN,
         SHOW_VERSION,
-        LIST_CODES
+        LIST_CODES,
+        Midea
     } runMode_;
 
     /** @brief Nombre de la tecla a enviar (modo SEND). */
@@ -210,6 +217,9 @@ private:
 
     /** @brief Nombre de la tecla a aprender (modo LEARN). */
     std::string learnKey_;
+
+    /** @brief Nombre de la configuración Midea a enviar (modo Midea). */
+    std::string mideaKey_;
 };
 
 } // namespace Device

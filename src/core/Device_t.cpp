@@ -147,6 +147,14 @@ void Device_t::parseArgs(int argc, char** argv) {
                 std::printf("Error: --learn requiere un nombre de tecla.\n");
                 runMode_ = RunMode::HELP;
             }
+        } else if (arg == "--midea") {
+            if (i + 1 < argc) {
+                runMode_ = RunMode::Midea;
+                mideaKey_ = argv[++i];
+            } else {
+                std::printf("Error: --midea requiere un nombre de configuración.\n");
+                runMode_ = RunMode::HELP;
+            }
         } else if (arg == "--list") {
             runMode_ = RunMode::LIST_CODES;
         } else {
@@ -350,6 +358,103 @@ void Device_t::cmdSend(const std::string& keyName) {
     }
 
     transmit(irAddress_, it->second, keyName);
+}
+
+void Device_t::cmdMideaSend(const std::string& keyName) {
+    // Busca la configuración Midea en config/ir_codes.cfg
+    std::ifstream file("config/ir_codes.cfg");
+    if (!file.is_open()) {
+        std::printf("Error: No se encontró config/ir_codes.cfg\n");
+        return;
+    }
+
+    std::string line;
+    while (std::getline(file, line)) {
+        if (line.empty() || line[0] == '#') continue;
+
+        size_t eq = line.find('=');
+        if (eq == std::string::npos) continue;
+
+        std::string key = line.substr(0, eq);
+        key.erase(std::remove_if(key.begin(), key.end(), ::isspace), key.end());
+        std::transform(key.begin(), key.end(), key.begin(), ::toupper);
+
+        if (key == keyName) {
+            // Encuentra el código y lo envía
+            std::string codeStr = line.substr(eq + 1);
+            codeStr.erase(std::remove_if(codeStr.begin(), codeStr.end(), ::isspace), codeStr.end());
+
+            // El código Midea es hexadecimal de 12 dígitos (6 bytes)
+            // Formato: 0xAABBCCDDEEFF (12 hex chars = 6 bytes)
+            if (codeStr.length() != 12) {
+                std::printf("Error: Formato de código Midea inválido: %s\n", codeStr.c_str());
+                return;
+            }
+
+            // Parsear los 6 bytes
+            uint32_t code = std::stoul(codeStr, nullptr, 16);
+            
+            // Crear el frame de 6 bytes
+            uint8_t frame[6];
+            frame[0] = code & 0xFF;
+            frame[1] = (code >> 8) & 0xFF;
+            frame[2] = (code >> 16) & 0xFF;
+            frame[3] = (code >> 24) & 0xFF;
+            frame[4] = (code >> 32) & 0xFF;
+            frame[5] = (code >> 40) & 0xFF;
+
+            // Validar checksum
+            if (!IR::IR_Engine::validMideaChecksum(frame)) {
+                std::printf("Error: Checksum inválido para código Midea %s\n", keyName.c_str());
+                return;
+            }
+
+            // Crear transmisor y enviar usando el engine directamente
+            auto transmitter = std::make_unique<IR::IR_Transmitter>(gpioTx_);
+            if (!transmitter->begin()) {
+                std::printf("Error: No se pudo inicializar el emisor IR.\n");
+                return;
+            }
+            bcmReady_ = true;
+
+            std::printf("> Enviando Midea AC: %s (código 0x%s)\n", keyName.c_str(), codeStr.c_str());
+
+            // Usar el engine del transmisor para enviar el frame Midea
+            // El frame ya está construido con los bytes correctos
+            // sendMideaAC toma (fan, temp, mode, repeat)
+            // Pero necesitamos extraer esos valores del frame
+            
+            // El frame tiene:
+            // frame[0] = 0xA1 (siempre)
+            // frame[1] = 0x80 | mode | (fan << 3)
+            // frame[2] = 0x40 + (temp - 17)
+            // frame[3] = 0xFF
+            // frame[4] = 0xFF
+            // frame[5] = checksum
+            
+            // Extraer modo y fan de frame[1]
+            // frame[1] = 0x80 | mode | (fan << 3)
+            // Quitamos el bit 0x80 (power)
+            uint8_t byte1 = frame[1] & 0x7F;  // quitar bit power
+            uint8_t mode = byte1 & 0x07;      // bits 0-2 son modo
+            uint8_t fan = (byte1 >> 3) & 0x07; // bits 3-5 son fan
+            
+            // Extraer temperatura de frame[2]
+            // frame[2] = 0x40 + (temp - 17), así que temp = frame[2] - 0x40 + 17
+            int temp = frame[2] - 0x40 + 17;
+            if (temp < 16) temp = 16;
+            if (temp > 30) temp = 30;
+
+            // Enviar usando el método público del transmisor
+            transmitter->sendMideaAC(fan, (uint8_t)temp, mode, 1);
+
+            std::printf("OK: Configuración Midea %s enviada.\n", keyName.c_str());
+            return;
+        }
+    }
+
+    std::printf("Error: Configuración Midea '%s' no encontrada.\n", keyName.c_str());
+    std::printf("Usa --list para ver las configuraciones disponibles.\n");
 }
 
 void Device_t::cmdMacro(const std::string& macroName) {
@@ -587,6 +692,63 @@ void Device_t::run() {
             updateOled("Listado de códigos IR");
 #endif
 #endif
+            break;
+        }
+
+        case RunMode::Midea: {
+            std::printf("Enviando configuración Midea: %s\n", mideaKey_.c_str());
+            // Crea y configura el emisor IR (inicializa bcm2835 internamente).
+            auto transmitter = std::make_unique<IR::IR_Transmitter>(gpioTx_);
+            if (!transmitter->begin()) {
+                std::printf("Error: No se pudo inicializar el emisor IR.\n");
+                return;
+            }
+            bcmReady_ = true;
+            // Busca el código en config/ir_codes.cfg
+            std::ifstream file("config/ir_codes.cfg");
+            if (!file.is_open()) {
+                std::printf("Error: No se encontró config/ir_codes.cfg\n");
+                return;
+            }
+            std::string line;
+            bool found = false;
+            std::string macroKeys;
+            while (std::getline(file, line)) {
+                if (line.empty() || line[0] == '#') continue;
+                size_t eq = line.find('=');
+                if (eq == std::string::npos) continue;
+                std::string key = line.substr(0, eq);
+                key.erase(std::remove_if(key.begin(), key.end(), ::isspace), key.end());
+                std::transform(key.begin(), key.end(), key.begin(), ::toupper);
+                if (key == mideaKey_) {
+                    macroKeys = line.substr(eq + 1);
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                std::printf("Error: Configuración Midea '%s' no encontrada.\n", mideaKey_.c_str());
+                std::printf("Usa --list para ver las configuraciones disponibles.\n");
+                return;
+            }
+            std::printf("> Ejecutando configuración Midea: %s\n", mideaKey_.c_str());
+
+            // Parsea las teclas separadas por coma.
+            std::stringstream ss(macroKeys);
+            std::string key;
+            while (std::getline(ss, key, ',')) {
+                key.erase(std::remove_if(key.begin(), key.end(), ::isspace), key.end());
+                if (!key.empty()) {
+                    // Envía cada tecla como comando Midea AC
+                    cmdMideaSend(key);
+                    if (transmitter) {
+                        // 50 ms de pausa entre teclas.
+                        bcm2835_delayMicroseconds(50000);
+                    }
+                }
+            }
+
+            std::printf("Configuración Midea '%s' completada.\n", mideaKey_.c_str());
             break;
         }
 
