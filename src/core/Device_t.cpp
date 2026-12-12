@@ -155,6 +155,9 @@ void Device_t::parseArgs(int argc, char** argv) {
                 std::printf("Error: --midea requiere un nombre de configuración.\n");
                 runMode_ = RunMode::HELP;
             }
+        } else if (arg == "--gpio18") {
+            gpioTx_ = 18;
+            std::printf("GPIO configurado en 18 para el transmisor IR.\n");
         } else if (arg == "--list") {
             runMode_ = RunMode::LIST_CODES;
         } else {
