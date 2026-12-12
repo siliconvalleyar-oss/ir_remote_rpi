@@ -337,11 +337,11 @@ void Device_t::updateOled(const std::string& message) {
 
     // Trunca mensajes largos para el display de 128x64.
     std::string msg = message;
-    if (msg.length() > 20) msg = msg.substr(0, 20);
+    if (msg.length() > (OLED_HEIGHT == 32 ? 12 : 20)) msg = msg.substr(0, OLED_HEIGHT == 32 ? 12 : 20);
     oled_->print(msg.c_str());
 
     // Dibuja barra de estado en la parte inferior.
-    oled_->drawRect(0, 54, OLED_WIDTH, 8, WHITE);
+    if (OLED_HEIGHT == 32) { oled_->drawRect(0, 40, OLED_WIDTH, 4, WHITE); } else { oled_->drawRect(0, 54, OLED_WIDTH, 8, WHITE); };
 
     oled_->OLEDupdate();
 }
